@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SNAB - Six Nights at Bowser's</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #000; color: #fff; font-family: 'Courier New', monospace; overflow: hidden; user-select: none; }
+
+#game { width: 100vw; height: 100vh; position: relative; }
+
+/* Office View */
+#office {
+  width: 100%; height: 100%;
+  background: #0a0a0a;
+  position: relative;
+  display: flex; justify-content: center; align-items: center;
+}
+
+.office-bg {
+  width: 100%; height: 100%;
+  background: linear-gradient(180deg, #1a1008 0%, #0d0d0d 40%, #111 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Office details */
+.office-desk {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 70%; height: 30%;
+  background: linear-gradient(180deg, #2a1a0a, #1a0f05);
+  border-radius: 10px 10px 0 0;
+  border-top: 3px solid #3a2a1a;
+}
+
+.office-fan {
+  position: absolute; top: 30%; left: 15%;
+  width: 60px; height: 60px;
+  border: 3px solid #444;
+  border-radius: 50%;
+  animation: spin 0.5s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.office-poster {
+  position: absolute; top: 10%; right: 12%;
+  width: 80px; height: 100px;
+  background: #2a1a0a;
+  border: 2px solid #3a2a1a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: #665533; text-align: center;
+  padding: 5px;
+}
+
+/* Doors */
+.door-area {
+  position: absolute; top: 0; height: 100%; width: 120px;
+  display: flex; flex-direction: column; align-items: center;
+  z-index: 10;
+}
+.door-area.left { left: 0; }
+.door-area.right { right: 0; }
+
+.door {
+  position: absolute; top: 0; width: 100%; height: 100%;
+  background: linear-gradient(90deg, #2a2a2a, #1a1a1a, #2a2a2a);
+  transition: transform 0.5s ease;
+  z-index: 5;
+  border-left: 3px solid #3a3a3a;
+  border-right: 3px solid #3a3a3a;
+}
+.door.closed-left { transform: translateX(0); }
+.door.open-left { transform: translateX(-100%); }
+.door.closed-right { transform: translateX(0); }
+.door.open-right { transform: translateX(100%); }
+
+.door-btn-group {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  z-index: 20; display: flex; flex-direction: column; gap: 8px;
+}
+.left .door-btn-group { left: 8px; }
+.right .door-btn-group { right: 8px; }
+.center .door-btn-group { left: 50%; transform: translate(-50%, -50%); flex-direction: row; }
+
+.door-area.center {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  height: 25%; width: 80px;
+  display: flex; flex-direction: column; align-items: center;
+  z-index: 10;
+  overflow: hidden;
+}
+.door-area.center .door {
+  border: 2px solid #3a3a3a;
+  background: linear-gradient(180deg, #333, #1a1a1a, #222);
+  border-radius: 4px 4px 0 0;
+}
+.door.closed-center { transform: translateY(0); }
+.door.open-center { transform: translateY(-100%); }
+.door-area.center .door {
+  border-left: 3px solid #3a3a3a;
+  border-right: 3px solid #3a3a3a;
+}
+.center .door-animatronic {
+  top: 10%; left: 0; height: 80%; width: 100%;
+  position: absolute;
+}
+.center .door-anim-emoji { font-size: 50px; }
+.center .door-btn-group {
+  position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+  flex-direction: column; gap: 8px;
+  z-index: 30;
+}
+
+.door-btn {
+  padding: 8px 12px; border: 2px solid #555; border-radius: 4px;
+  font-family: 'Courier New', monospace; font-size: 11px; font-weight: bold;
+  cursor: pointer; text-transform: uppercase; letter-spacing: 1px;
+  transition: all 0.2s;
+}
+.door-btn:hover { transform: scale(1.05); }
+
+.door-btn.door-toggle { background: #8B0000; color: #fff; }
+.door-btn.door-toggle.active { background: #ff0000; box-shadow: 0 0 15px #ff0000; }
+.door-btn.light-toggle { background: #004400; color: #fff; }
+.door-btn.light-toggle.active { background: #00ff00; color: #000; box-shadow: 0 0 15px #00ff00; }
+
+/* Door light effect */
+.door-light {
+  position: absolute; top: 0; width: 200px; height: 100%;
+  pointer-events: none; z-index: 4; opacity: 0;
+  transition: opacity 0.2s;
+}
+.door-light.left { left: 0; background: linear-gradient(90deg, rgba(255,255,200,0.25), transparent); }
+.door-light.right { right: 0; background: linear-gradient(-90deg, rgba(255,255,200,0.25), transparent); }
+.door-light.center { left: 50%; transform: translateX(-50%); top: 0; width: 250px; height: 50%; background: linear-gradient(180deg, rgba(255,255,100,0.6), rgba(255,255,150,0.35) 40%, transparent); z-index: 6; }
+.door-light.on { opacity: 1; }
+
+/* Animatronic at door */
+.door-animatronic {
+  position: absolute; top: 10%; width: 100%; height: 80%;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 8px;
+  z-index: 3; opacity: 0; transition: opacity 0.3s;
+  filter: brightness(0.6) contrast(1.3);
+}
+.door-animatronic.visible { opacity: 1; }
+.door-anim-emoji { font-size: 80px; }
+.door-anim-name {
+  font-size: 11px; color: #ff4444;
+  font-family: 'Courier New', monospace;
+  text-transform: uppercase; letter-spacing: 2px;
+  background: rgba(0,0,0,0.7);
+  padding: 3px 10px; border-radius: 3px;
+  border: 1px solid #ff4444;
+  text-shadow: 0 0 8px #ff0000;
+  animation: name-pulse 1s ease-in-out infinite;
+}
+@keyframes name-pulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* Camera View */
+#camera-view {
+  display: none; position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 50;
+}
+
+.camera-feed {
+  width: 100%; height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: row;
+}
+
+.camera-static {
+  position: absolute; top: 0; left: 0; width: calc(100% - 260px); height: 100%;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(255,255,255,0.03) 2px, rgba(255,255,255,0.03) 4px
+  );
+  animation: static 0.1s infinite;
+  pointer-events: none; z-index: 51;
+}
+@keyframes static {
+  0% { opacity: 0.4; }
+  50% { opacity: 0.7; }
+  100% { opacity: 0.4; }
+}
+
+.camera-vignette {
+  position: absolute; top: 0; left: 0; width: calc(100% - 260px); height: 100%;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.8) 100%);
+  pointer-events: none; z-index: 52;
+}
+
+.camera-label {
+  position: absolute; top: 15px; left: 15px;
+  font-size: 14px; color: #aaa; z-index: 53;
+  text-shadow: 0 0 5px rgba(255,255,255,0.5);
+}
+
+.camera-room {
+  flex: 1;
+  min-width: 0;
+  background: #111;
+  border: 1px solid #222;
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  gap: 15px;
+  margin: 40px 10px 10px 10px;
+  overflow: hidden;
+}
+
+/* Room backgrounds - Bowser's Castle theme */
+.room-1A {
+  background: linear-gradient(180deg, #1a0a2e 0%, #0d0520 40%, #1a0a2e 100%),
+    repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,215,0,0.03) 40px, rgba(255,215,0,0.03) 41px);
+  background-blend-mode: normal;
+}
+.room-1B {
+  background: linear-gradient(180deg, #1a1510 0%, #0d0b08 50%, #1a1510 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(255,150,50,0.04) 30px, rgba(255,150,50,0.04) 31px),
+    repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255,150,50,0.04) 50px, rgba(255,150,50,0.04) 51px);
+}
+.room-1C {
+  background: linear-gradient(180deg, #0a1a0a 0%, #050d05 40%, #0a1a0a 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 20px, rgba(100,255,100,0.03) 20px, rgba(100,255,100,0.03) 21px);
+}
+.room-2A {
+  background: linear-gradient(180deg, #0d1020 0%, #080a15 50%, #0d1020 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 25px, rgba(100,120,180,0.04) 25px, rgba(100,120,180,0.04) 26px),
+    repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(100,120,180,0.03) 40px, rgba(100,120,180,0.03) 41px);
+}
+.room-2B {
+  background: linear-gradient(180deg, #0d1020 0%, #080a15 50%, #0d1020 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 25px, rgba(100,120,180,0.04) 25px, rgba(100,120,180,0.04) 26px),
+    repeating-linear-gradient(90deg, transparent, transparent 35px, rgba(100,120,180,0.03) 35px, rgba(100,120,180,0.03) 36px);
+}
+.room-3A {
+  background: linear-gradient(180deg, #1a1008 0%, #0d0804 50%, #1a1008 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 15px, rgba(139,90,43,0.06) 15px, rgba(139,90,43,0.06) 16px),
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(139,90,43,0.04) 60px, rgba(139,90,43,0.04) 61px);
+}
+.room-3B {
+  background: linear-gradient(180deg, #1a1008 0%, #0d0804 50%, #1a1008 100%),
+    repeating-linear-gradient(0deg, transparent, transparent 15px, rgba(139,90,43,0.06) 15px, rgba(139,90,43,0.06) 16px),
+    repeating-linear-gradient(90deg, transparent, transparent 55px, rgba(139,90,43,0.04) 55px, rgba(139,90,43,0.04) 56px);
+}
+.room-4A {
+  background: linear-gradient(180deg, #1a0500 0%, #0d0200 30%, #2a0800 60%, #1a0400 100%);
+  overflow: hidden;
+}
+.room-4A::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(ellipse at 20% 85%, rgba(255,80,0,0.25) 0%, transparent 40%),
+    radial-gradient(ellipse at 50% 90%, rgba(255,50,0,0.3) 0%, transparent 35%),
+    radial-gradient(ellipse at 80% 80%, rgba(255,100,0,0.2) 0%, transparent 45%),
+    radial-gradient(ellipse at 35% 95%, rgba(255,200,0,0.15) 0%, transparent 25%),
+    radial-gradient(ellipse at 65% 95%, rgba(255,150,0,0.2) 0%, transparent 30%),
+    radial-gradient(circle at 15% 75%, rgba(255,60,0,0.12) 0%, transparent 20%),
+    radial-gradient(circle at 85% 70%, rgba(255,80,0,0.1) 0%, transparent 20%);
+  animation: lava-glow 3s ease-in-out infinite alternate;
+  z-index: 0;
+}
+.room-4A::after {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle at 25% 88%, rgba(255,200,50,0.4) 0%, rgba(255,100,0,0.15) 3%, transparent 6%),
+    radial-gradient(circle at 45% 92%, rgba(255,220,50,0.3) 0%, rgba(255,80,0,0.1) 2%, transparent 5%),
+    radial-gradient(circle at 70% 85%, rgba(255,180,50,0.35) 0%, rgba(255,100,0,0.12) 3%, transparent 7%),
+    radial-gradient(circle at 55% 80%, rgba(255,200,80,0.2) 0%, transparent 4%),
+    radial-gradient(circle at 30% 78%, rgba(255,150,30,0.15) 0%, transparent 5%),
+    radial-gradient(circle at 80% 92%, rgba(255,220,80,0.25) 0%, transparent 4%),
+    radial-gradient(ellipse at 50% 100%, rgba(255,60,0,0.4) 0%, transparent 50%);
+  animation: lava-bubble 2s ease-in-out infinite alternate-reverse;
+  z-index: 0;
+}
+@keyframes lava-glow {
+  0% { opacity: 0.6; filter: brightness(0.8); }
+  50% { opacity: 1; filter: brightness(1.2); }
+  100% { opacity: 0.7; filter: brightness(0.9); }
+}
+@keyframes lava-bubble {
+  0% { opacity: 0.5; transform: scale(1); }
+  30% { opacity: 0.8; transform: scale(1.02); }
+  60% { opacity: 0.4; transform: scale(0.98); }
+  100% { opacity: 0.7; transform: scale(1.01); }
+}
+.room-4A .camera-room-name,
+.room-4A .camera-animatronic {
+  z-index: 1;
+  position: relative;
+}
+.room-4A .camera-room-name {
+  color: #ff6600;
+  text-shadow: 0 0 10px rgba(255,100,0,0.5), 0 0 20px rgba(255,50,0,0.3);
+}
+.room-4B {
+  background: linear-gradient(180deg, #151518 0%, #0a0a0d 50%, #151518 100%),
+    repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(180,180,200,0.03) 30px, rgba(180,180,200,0.03) 31px),
+    repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(180,180,200,0.02) 30px, rgba(180,180,200,0.02) 31px);
+}
+
+/* Fire Bar Hall - orange spinning fire glow */
+.room-5A {
+  background: linear-gradient(180deg, #1a0d00 0%, #0d0600 40%, #1a0d00 100%);
+  overflow: hidden;
+}
+.room-5A::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle at 20% 50%, rgba(255,120,0,0.15) 0%, transparent 30%),
+    radial-gradient(circle at 50% 50%, rgba(255,80,0,0.12) 0%, transparent 25%),
+    radial-gradient(circle at 80% 50%, rgba(255,120,0,0.15) 0%, transparent 30%),
+    repeating-linear-gradient(90deg, transparent, transparent 50px, rgba(255,100,0,0.04) 50px, rgba(255,100,0,0.04) 51px);
+  animation: fire-bar-spin 2s linear infinite;
+  z-index: 0;
+}
+@keyframes fire-bar-spin {
+  0% { filter: hue-rotate(0deg) brightness(0.8); }
+  50% { filter: hue-rotate(10deg) brightness(1.2); }
+  100% { filter: hue-rotate(0deg) brightness(0.8); }
+}
+.room-5A .camera-room-name,
+.room-5A .camera-animatronic { z-index: 1; position: relative; }
+.room-5A .camera-room-name { color: #ff8800; text-shadow: 0 0 8px rgba(255,100,0,0.4); }
+
+/* Dark Star Vault - deep purple/black with star glints */
+.room-5B {
+  background: linear-gradient(180deg, #0a0015 0%, #050008 40%, #0d0018 100%);
+  overflow: hidden;
+}
+.room-5B::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(150,0,255,0.12) 0%, transparent 25%),
+    radial-gradient(circle at 70% 60%, rgba(100,0,200,0.1) 0%, transparent 20%),
+    radial-gradient(circle at 50% 80%, rgba(180,0,255,0.08) 0%, transparent 30%),
+    radial-gradient(circle at 20% 70%, rgba(255,255,255,0.15) 0%, transparent 2%),
+    radial-gradient(circle at 60% 25%, rgba(255,255,255,0.12) 0%, transparent 2%),
+    radial-gradient(circle at 80% 80%, rgba(255,255,255,0.1) 0%, transparent 2%),
+    radial-gradient(circle at 40% 50%, rgba(255,255,255,0.08) 0%, transparent 1.5%);
+  animation: dark-star-pulse 4s ease-in-out infinite alternate;
+  z-index: 0;
+}
+@keyframes dark-star-pulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+.room-5B .camera-room-name,
+.room-5B .camera-animatronic { z-index: 1; position: relative; }
+.room-5B .camera-room-name { color: #bb66ff; text-shadow: 0 0 10px rgba(150,0,255,0.5); }
+
+/* Secret Tunnel - dark with eerie green torches */
+.room-6A {
+  background: linear-gradient(180deg, #080808 0%, #050505 50%, #0a0a0a 100%);
+  overflow: hidden;
+}
+.room-6A::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle at 10% 40%, rgba(0,255,100,0.08) 0%, transparent 15%),
+    radial-gradient(circle at 90% 40%, rgba(0,255,100,0.08) 0%, transparent 15%),
+    radial-gradient(circle at 50% 90%, rgba(0,200,80,0.05) 0%, transparent 20%),
+    repeating-linear-gradient(90deg, transparent, transparent 45px, rgba(50,50,50,0.08) 45px, rgba(50,50,50,0.08) 46px),
+    repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(50,50,50,0.06) 30px, rgba(50,50,50,0.06) 31px);
+  animation: tunnel-flicker 2.5s ease-in-out infinite alternate;
+  z-index: 0;
+}
+@keyframes tunnel-flicker {
+  0% { opacity: 0.5; }
+  30% { opacity: 0.9; }
+  50% { opacity: 0.6; }
+  80% { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+.room-6A .camera-room-name,
+.room-6A .camera-animatronic { z-index: 1; position: relative; }
+.room-6A .camera-room-name { color: #00cc66; text-shadow: 0 0 10px rgba(0,255,100,0.4); }
+
+/* Crushing Cave - grey stone with cracks and falling debris */
+.room-7A {
+  background: linear-gradient(180deg, #151515 0%, #0a0a0a 40%, #1a1a1a 100%);
+  overflow: hidden;
+}
+.room-7A::before {
+  content: '';
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background:
+    radial-gradient(circle at 25% 30%, rgba(180,180,180,0.08) 0%, transparent 20%),
+    radial-gradient(circle at 60% 70%, rgba(150,150,150,0.06) 0%, transparent 25%),
+    radial-gradient(circle at 80% 20%, rgba(200,200,200,0.05) 0%, transparent 15%),
+    linear-gradient(45deg, transparent 40%, rgba(100,100,100,0.04) 42%, transparent 44%),
+    linear-gradient(-30deg, transparent 50%, rgba(100,100,100,0.04) 52%, transparent 54%),
+    linear-gradient(70deg, transparent 30%, rgba(80,80,80,0.03) 32%, transparent 34%);
+  animation: cave-rumble 2s infinite;
+  z-index: 0;
+}
+@keyframes cave-rumble {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-1px, 1px); }
+  40% { transform: translate(1px, -1px); }
+  60% { transform: translate(-1px, 0); }
+  80% { transform: translate(1px, 1px); }
+}
+.room-7A .camera-room-name,
+.room-7A .camera-animatronic { z-index: 1; position: relative; }
+.room-7A .camera-room-name { color: #999; text-shadow: 0 0 8px rgba(150,150,150,0.4); }
+
+.camera-room-name {
+  font-size: 18px; color: #666;
+  text-transform: uppercase; letter-spacing: 3px;
+}
+
+.camera-animatronic {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  filter: brightness(0.5) contrast(1.2);
+  transition: opacity 0.3s;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+}
+
+.cam-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.cam-char-emoji { font-size: 60px; }
+.cam-char-name {
+  font-size: 10px;
+  color: #999;
+  font-family: 'Courier New', monospace;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: rgba(0,0,0,0.6);
+  padding: 2px 8px;
+  border-radius: 3px;
+  border: 1px solid #333;
+}
+
+/* Camera Map */
+.camera-map {
+  width: 340px;
+  min-width: 340px;
+  background: rgba(0,0,0,0.85);
+  border-left: 1px solid #333;
+  padding: 12px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 40px;
+}
+
+.map-svg {
+  width: 100%;
+  height: auto;
+}
+
+.map-btn {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.map-btn rect {
+  fill: #1a1a1a; stroke: #444; stroke-width: 1;
+  transition: all 0.2s;
+}
+.map-btn:hover rect { fill: #2a2a2a; stroke: #666; }
+.map-btn.active rect { fill: #333; stroke: #aaa; }
+.map-btn text { fill: #888; font-family: 'Courier New', monospace; pointer-events: none; }
+.map-btn.active text { fill: #fff; }
+.map-btn:hover text { fill: #fff; }
+
+.map-connection { stroke: #444; stroke-width: 1.5; fill: none; }
+.map-arrow { fill: #555; }
+
+/* HUD */
+#hud {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 100;
+}
+
+#time-display {
+  position: absolute; top: 15px; right: 20px;
+  font-size: 28px; font-weight: bold;
+  color: #ccc;
+  text-shadow: 0 0 10px rgba(255,255,255,0.3);
+}
+
+#night-display {
+  position: absolute; top: 50px; right: 20px;
+  font-size: 16px; color: #888;
+}
+
+#power-display {
+  position: absolute; bottom: 15px; left: 20px;
+  font-size: 16px;
+}
+#power-label { color: #888; }
+#power-value { color: #00ff00; font-weight: bold; font-size: 20px; }
+#power-usage { color: #888; margin-top: 4px; font-size: 13px; }
+
+#camera-toggle {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  padding: 12px 30px; background: #222; color: #aaa;
+  border: 2px solid #444; border-radius: 5px;
+  font-family: 'Courier New', monospace; font-size: 14px;
+  cursor: pointer; pointer-events: all;
+  transition: all 0.2s; text-transform: uppercase; letter-spacing: 2px;
+}
+#camera-toggle:hover { background: #333; color: #fff; border-color: #888; }
+
+/* Jumpscare */
+#jumpscare {
+  display: none; position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 200;
+  align-items: center; justify-content: center;
+  flex-direction: column;
+}
+#jumpscare.active { display: flex; }
+
+.jumpscare-face {
+  font-size: 250px;
+  animation: jumpscare-shake 0.05s infinite;
+  filter: contrast(2) brightness(1.5);
+}
+@keyframes jumpscare-shake {
+  0% { transform: translate(-5px, -5px) rotate(-2deg); }
+  25% { transform: translate(5px, 3px) rotate(2deg); }
+  50% { transform: translate(-3px, 5px) rotate(-1deg); }
+  75% { transform: translate(3px, -3px) rotate(1deg); }
+  100% { transform: translate(-5px, -5px) rotate(-2deg); }
+}
+
+/* Game Over */
+#game-over {
+  display: none; position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 250;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 30px;
+}
+#game-over.active { display: flex; }
+
+.game-over-text {
+  font-size: 48px; color: #ff0000;
+  text-shadow: 0 0 20px #ff0000;
+  letter-spacing: 5px;
+}
+.game-over-sub { font-size: 18px; color: #666; }
+
+#restart-btn {
+  padding: 15px 40px; background: #222;
+  border: 2px solid #ff0000; color: #ff0000;
+  font-family: 'Courier New', monospace; font-size: 18px;
+  cursor: pointer; border-radius: 5px; transition: all 0.2s;
+}
+#restart-btn:hover { background: #ff0000; color: #000; }
+
+/* Win Screen */
+#win-screen {
+  display: none; position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 250;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 20px;
+}
+#win-screen.active { display: flex; }
+
+.win-text {
+  font-size: 48px; color: #ffcc00;
+  text-shadow: 0 0 30px #ffcc00;
+  letter-spacing: 3px;
+}
+.win-sub { font-size: 20px; color: #888; }
+.win-time { font-size: 16px; color: #666; }
+
+#next-night-btn, #win-restart-btn {
+  padding: 15px 40px; background: #222;
+  border: 2px solid #ffcc00; color: #ffcc00;
+  font-family: 'Courier New', monospace; font-size: 18px;
+  cursor: pointer; border-radius: 5px; transition: all 0.2s;
+  margin: 5px;
+}
+#next-night-btn:hover, #win-restart-btn:hover { background: #ffcc00; color: #000; }
+
+/* Title Screen */
+#title-screen {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 300;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 20px;
+}
+
+.title-text {
+  font-size: 36px; color: #ff4400;
+  text-shadow: 0 0 30px #ff4400, 0 0 60px #ff2200;
+  letter-spacing: 3px; text-align: center;
+  line-height: 1.4;
+}
+.title-sub {
+  font-size: 16px; color: #666;
+  margin-top: 10px;
+}
+.title-animatronics {
+  font-size: 60px; letter-spacing: 15px;
+  margin: 20px 0;
+  filter: brightness(0.7);
+}
+
+#start-btn {
+  padding: 15px 50px; background: #1a0500;
+  border: 2px solid #ff4400; color: #ff4400;
+  font-family: 'Courier New', monospace; font-size: 20px;
+  cursor: pointer; border-radius: 5px; transition: all 0.3s;
+  text-transform: uppercase; letter-spacing: 3px;
+  margin-top: 20px;
+}
+#start-btn:hover {
+  background: #ff4400; color: #000;
+  box-shadow: 0 0 30px #ff4400;
+}
+
+.title-instructions {
+  font-size: 12px; color: #444;
+  text-align: center; line-height: 1.8;
+  max-width: 500px;
+}
+
+/* Flicker effect */
+.flicker { animation: flicker 0.15s; }
+@keyframes flicker {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  40% { opacity: 0; }
+  60% { opacity: 0.7; }
+  80% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Power out overlay */
+#power-out-overlay {
+  display: none; position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: #000; z-index: 90;
+  align-items: center; justify-content: center;
+}
+#power-out-overlay.active { display: flex; }
+
+#doors-jammed {
+  display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  color: #ff0000; font-family: 'Courier New', monospace; font-size: 28px; font-weight: bold;
+  text-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000;
+  z-index: 80; pointer-events: none; letter-spacing: 4px;
+  animation: jammed-flash 0.3s infinite alternate;
+}
+#doors-jammed.active { display: block; }
+@keyframes jammed-flash { from { opacity: 1; } to { opacity: 0.4; } }
+
+.power-out-face {
+  font-size: 150px;
+  animation: power-out-flicker 3s infinite;
+}
+@keyframes power-out-flicker {
+  0%, 100% { opacity: 0; }
+  5%, 7% { opacity: 0.6; }
+  6% { opacity: 0; }
+  50%, 52% { opacity: 0.4; }
+  51% { opacity: 0; }
+}
+
+/* Ambient flicker for office */
+.ambient-flicker {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(255,200,100,0.02);
+  pointer-events: none;
+  animation: ambient 4s ease-in-out infinite;
+}
+@keyframes ambient {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+/* Notification popup */
+.notification {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.9);
+  border: 1px solid #333;
+  padding: 15px 30px;
+  z-index: 150; font-size: 14px; color: #ff4444;
+  border-radius: 5px;
+  animation: notif-fade 2s forwards;
+  pointer-events: none;
+}
+@keyframes notif-fade {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+  15% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div id="game">
+  <!-- Title Screen -->
+  <div id="title-screen">
+    <div class="title-text">SIX NIGHTS<br>AT BOWSER'S</div>
+    <div class="title-sub">Fan Game</div>
+    <div class="title-animatronics">🐲 👻 💣 💀 🪨</div>
+    <button id="start-btn">New Game</button>
+    <div class="title-instructions">
+      Use CAMERAS to track animatronics<br>
+      Close DOORS to block them<br>
+      Use LIGHTS to check the hallways<br>
+      Manage your POWER carefully<br>
+      Survive until 6 AM
+    </div>
+  </div>
+
+  <!-- Office View -->
+  <div id="office">
+    <div class="office-bg">
+      <div class="ambient-flicker"></div>
+      <div class="office-desk">
+        <div style="position:absolute;top:15px;left:50%;transform:translateX(-50%);color:#333;font-size:12px;">GUARD POST</div>
+      </div>
+      <div class="office-fan"></div>
+      <div class="office-poster">BOWSER'S<br>CASTLE<br>🐲👻💣💀🪨</div>
+
+      <!-- Left Door -->
+      <div class="door-area left">
+        <div class="door open-left" id="left-door"></div>
+        <div class="door-light left" id="left-light"></div>
+        <div class="door-animatronic" id="left-animatronic"></div>
+        <div class="door-btn-group">
+          <button class="door-btn door-toggle" id="left-door-btn" onclick="toggleDoor('left')">DOOR</button>
+          <button class="door-btn light-toggle" id="left-light-btn" onclick="toggleLight('left')">LIGHT</button>
+        </div>
+      </div>
+
+      <!-- Right Door -->
+      <div class="door-area right">
+        <div class="door open-right" id="right-door"></div>
+        <div class="door-light right" id="right-light"></div>
+        <div class="door-animatronic" id="right-animatronic"></div>
+        <div class="door-btn-group">
+          <button class="door-btn door-toggle" id="right-door-btn" onclick="toggleDoor('right')">DOOR</button>
+          <button class="door-btn light-toggle" id="right-light-btn" onclick="toggleLight('right')">LIGHT</button>
+        </div>
+      </div>
+
+      <!-- Center Door (Secret Tunnel) -->
+      <div class="door-area center">
+        <div class="door open-center" id="center-door"></div>
+        <div class="door-animatronic" id="center-animatronic"></div>
+      </div>
+      <div class="door-light center" id="center-light"></div>
+
+      <!-- Center vent buttons (positioned at top of screen) -->
+      <div id="center-btn-group" style="position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;align-items:center;">
+        <button class="door-btn door-toggle" id="center-door-btn" onclick="toggleDoor('center')">VENT</button>
+        <button class="door-btn light-toggle" id="center-light-btn" onclick="toggleLight('center')">LIGHT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Camera View -->
+  <div id="camera-view">
+    <div class="camera-feed">
+      <div class="camera-static"></div>
+      <div class="camera-vignette"></div>
+      <div class="camera-label" id="camera-label">CAM 1A - Show Stage</div>
+      <div class="camera-room" id="camera-room">
+        <div class="camera-room-name" id="camera-room-name">Show Stage</div>
+        <div class="camera-animatronic" id="camera-animatronic-display"></div>
+      </div>
+      <div class="camera-map">
+        <div style="font-size:10px;color:#666;margin-bottom:6px;text-align:center;letter-spacing:2px;">MAP</div>
+        <svg class="map-svg" id="map-svg" viewBox="0 0 360 405" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="time-display">12 AM</div>
+    <div id="night-display">Night 1</div>
+    <div id="power-display">
+      <div id="power-label">Power Left:</div>
+      <div id="power-value">100%</div>
+      <div id="power-usage">Usage: <span id="usage-bars">|</span></div>
+    </div>
+    <button id="camera-toggle" onclick="toggleCamera()">Camera</button>
+  </div>
+
+  <!-- Power Out Overlay -->
+  <div id="power-out-overlay">
+    <div class="power-out-face">🐲</div>
+  </div>
+
+  <!-- Doors Jammed Warning -->
+  <div id="doors-jammed">DOORS JAMMED!</div>
+
+  <!-- Jumpscare -->
+  <div id="jumpscare">
+    <div class="jumpscare-face" id="jumpscare-face"></div>
+  </div>
+
+  <!-- Game Over -->
+  <div id="game-over">
+    <div class="game-over-text">GAME OVER</div>
+    <div class="game-over-sub">You didn't make it...</div>
+    <button id="restart-btn" onclick="retryNight()">Try Again</button>
+  </div>
+
+  <!-- Win Screen -->
+  <div id="win-screen">
+    <div class="win-text">6 AM</div>
+    <div class="win-sub" id="win-message">You survived the night!</div>
+    <div class="win-time" id="win-stats"></div>
+    <div>
+      <button id="next-night-btn" onclick="nextNight()">Next Night</button>
+      <button id="win-restart-btn" onclick="restartFromNight1()">Restart</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// === AUDIO CONTEXT (web audio API for sound effects) ===
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+
+function ensureAudio() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+}
+
+function playSound(type) {
+  ensureAudio();
+  const ctx = audioCtx;
+  const now = ctx.currentTime;
+
+  if (type === 'door') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(80, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.2);
+  }
+  else if (type === 'camera') {
+    const bufferSize = ctx.sampleRate * 0.15;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.1;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+    source.connect(gain).connect(ctx.destination);
+    source.start(now);
+  }
+  else if (type === 'jumpscare') {
+    for (let i = 0; i < 5; i++) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200 + Math.random() * 800, now);
+      osc.frequency.linearRampToValueAtTime(100 + Math.random() * 400, now + 1.5);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now); osc.stop(now + 1.5);
+    }
+  }
+  else if (type === 'ambience') {
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.02;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.05, now);
+    source.connect(gain).connect(ctx.destination);
+    source.start(now);
+  }
+  else if (type === 'powerdown') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.exponentialRampToValueAtTime(20, now + 2);
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 2);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 2);
+  }
+  else if (type === 'win') {
+    const notes = [523, 659, 784, 1047];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.2);
+      gain.gain.setValueAtTime(0.1, now + i * 0.2);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.2 + 0.4);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + i * 0.2); osc.stop(now + i * 0.2 + 0.4);
+    });
+  }
+  else if (type === 'blip') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(800, now);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now); osc.stop(now + 0.08);
+  }
+}
+
+// === GAME STATE ===
+const ROOMS = {
+  '1A': { name: 'Throne Room', x: 0, y: 0 },
+  '1B': { name: 'Great Hall', x: 1, y: 0 },
+  '1C': { name: 'Dungeon', x: 2, y: 0 },
+  '5A': { name: 'Fire Bar Hall', x: 0, y: 0.5 },
+  '2A': { name: 'West Tower', x: 0, y: 1 },
+  '2B': { name: 'East Tower', x: 2, y: 1 },
+  '5B': { name: 'Dark Star Vault', x: 2, y: 1.5 },
+  '3A': { name: 'W. Drawbridge', x: 0, y: 2 },
+  '3B': { name: 'E. Drawbridge', x: 2, y: 2 },
+  '4A': { name: 'Lava Pit', x: 1, y: 1 },
+  '4B': { name: 'Armory', x: 1, y: 2 },
+  '6A': { name: 'Secret Tunnel', x: 1, y: 2.5 },
+  '7A': { name: 'Crushing Cave', x: 3, y: 0.5 },
+};
+
+const ANIMATRONICS = {
+  freddy: {
+    name: 'Bowser / Freddy', emoji: '🐲', startRoom: '1A',
+    path: ['1A', '1B', '4B', '6A', 'center-door'],
+    moveChance: [0, 0, 0, 0.05, 0.07, 0.10],
+    attackSide: 'center',
+  },
+  bonnie: {
+    name: 'Boo / Bonnie', emoji: '👻', startRoom: '1A',
+    path: ['1A', '1B', '5A', '2A', '3A', 'left-door'],
+    moveChance: [0.04, 0.06, 0.08, 0.12, 0.15, 0.20],
+    attackSide: 'left',
+  },
+  chica: {
+    name: 'Bob-omb / Chica', emoji: '💣', startRoom: '1A',
+    path: ['1A', '1B', '4A', '2B', '5B', '3B', 'right-door'],
+    moveChance: [0.04, 0.06, 0.08, 0.12, 0.15, 0.20],
+    attackSide: 'right',
+  },
+  foxy: {
+    name: 'Dry Bones / Foxy', emoji: '💀', startRoom: '1C',
+    path: ['1C', '1C-peek', '1C-ready', '5A', '3A', 'left-door'],
+    moveChance: [0, 0.04, 0.06, 0.10, 0.14, 0.18],
+    attackSide: 'left',
+    isFoxy: true,
+  },
+  thwomp: {
+    name: 'Thwomp', emoji: '🪨', startRoom: '7A',
+    path: ['7A', '4B', '2B', '5B', '3B', 'right-door'],
+    moveChance: [0.04, 0.06, 0.08, 0.12, 0.15, 0.20],
+    attackSide: 'right',
+    isThwomp: true,
+  },
+};
+
+let state = {};
+
+function initState(night) {
+  state = {
+    night: night,
+    hour: -1, // -1 = 11PM, 0 = 12AM, 1 = 1AM ... 5 = 5AM, 6 = win
+    power: 100,
+    powerUsage: 1,
+    leftDoor: false,
+    rightDoor: false,
+    centerDoor: false,
+    leftLight: false,
+    rightLight: false,
+    centerLight: false,
+    cameraOpen: false,
+    currentCamera: '1A',
+    gameActive: false,
+    powerOut: false,
+    powerOutTimer: 0,
+    animatronics: {},
+    timeAccum: 0,
+    moveAccum: 0,
+    powerAccum: 0,
+    doorsDisabledUntil: 0,
+  };
+
+  for (const [id, anim] of Object.entries(ANIMATRONICS)) {
+    state.animatronics[id] = {
+      room: anim.startRoom,
+      pathIndex: 0,
+      atDoor: false,
+      attackTimer: 0,
+    };
+  }
+}
+
+// === GAME LOGIC ===
+const HOUR_DURATION = 51.4; // seconds per in-game hour (~360s = 6 min total for 7 hours)
+const MOVE_INTERVAL = 5; // seconds between move attempts
+const POWER_INTERVAL = 1; // seconds between power drain ticks
+
+function calcPowerUsage() {
+  let usage = 1;
+  if (state.leftDoor) usage++;
+  if (state.rightDoor) usage++;
+  if (state.centerDoor) usage++;
+  if (state.leftLight) usage++;
+  if (state.rightLight) usage++;
+  if (state.centerLight) usage++;
+  if (state.cameraOpen) usage++;
+  return usage;
+}
+
+function tryMoveAnimatronic(id) {
+  const anim = ANIMATRONICS[id];
+  const as = state.animatronics[id];
+  const nightIdx = Math.min(state.night - 1, anim.moveChance.length - 1);
+  const chance = anim.moveChance[nightIdx];
+
+  // Bonnie and Chica must move at least once before 1 AM
+  let forceMove = false;
+  if ((id === 'bonnie' || id === 'chica' || id === 'thwomp') && as.pathIndex === 0 && state.hour === 0 && state.timeAccum >= 45) {
+    forceMove = true;
+  }
+
+  if (!forceMove && Math.random() > chance) return;
+  if (as.atDoor) return;
+
+  // If currently at door position, move to door
+  const nextIdx = as.pathIndex + 1;
+  if (nextIdx >= anim.path.length) return;
+
+  const nextRoom = anim.path[nextIdx];
+
+  if (nextRoom === 'left-door' || nextRoom === 'right-door' || nextRoom === 'center-door') {
+    as.room = nextRoom;
+    as.pathIndex = nextIdx;
+    as.atDoor = true;
+    as.attackTimer = 0;
+  } else {
+    // Foxy special: if camera is watching pirate cove, reduced movement
+    if (anim.isFoxy && state.cameraOpen && state.currentCamera === '1C') {
+      if (Math.random() < 0.7) return;
+    }
+    as.room = nextRoom;
+    as.pathIndex = nextIdx;
+  }
+}
+
+function checkAttacks() {
+  for (const [id, as] of Object.entries(state.animatronics)) {
+    const anim = ANIMATRONICS[id];
+    if (!as.atDoor) continue;
+
+    const side = anim.attackSide;
+    const doorClosed = side === 'left' ? state.leftDoor : side === 'right' ? state.rightDoor : state.centerDoor;
+
+    if (doorClosed) {
+      // Blocked! After a while, go back to start
+      as.attackTimer += MOVE_INTERVAL;
+      if (as.attackTimer > 15) {
+        // Reset to earlier in path
+        const resetIdx = Math.max(0, Math.floor(anim.path.length / 2) - 1);
+        as.pathIndex = resetIdx;
+        as.room = anim.path[resetIdx];
+        as.atDoor = false;
+        as.attackTimer = 0;
+      }
+    } else {
+      // Door open, animatronic can attack
+      as.attackTimer += MOVE_INTERVAL;
+
+      // Foxy attacks faster
+      const threshold = anim.isFoxy ? 3 : 8;
+      if (as.attackTimer > threshold) {
+        // If camera is open, give a brief window
+        if (state.cameraOpen && !anim.isFoxy) {
+          as.attackTimer = threshold - 2;
+          return;
+        }
+        triggerJumpscare(id);
+        return;
+      }
+    }
+  }
+}
+
+function triggerJumpscare(animId) {
+  if (!state.gameActive) return;
+  state.gameActive = false;
+  const anim = ANIMATRONICS[animId];
+
+  playSound('jumpscare');
+
+  document.getElementById('jumpscare-face').textContent = anim.emoji;
+  document.getElementById('jumpscare').classList.add('active');
+
+  // Close camera if open
+  if (state.cameraOpen) {
+    state.cameraOpen = false;
+    document.getElementById('camera-view').style.display = 'none';
+  }
+
+  setTimeout(() => {
+    document.getElementById('jumpscare').classList.remove('active');
+    document.getElementById('game-over').classList.add('active');
+  }, 1500);
+}
+
+function triggerPowerOut() {
+  state.powerOut = true;
+  state.leftDoor = false;
+  state.rightDoor = false;
+  state.centerDoor = false;
+  state.leftLight = false;
+  state.rightLight = false;
+  state.centerLight = false;
+  state.cameraOpen = false;
+
+  playSound('powerdown');
+
+  document.getElementById('camera-view').style.display = 'none';
+  document.getElementById('power-out-overlay').classList.add('active');
+
+  updateDoorVisuals();
+}
+
+function updatePowerOut(dt) {
+  if (!state.powerOut) return;
+  state.powerOutTimer += dt;
+
+  // Random chance of Freddy jumpscare after power out
+  if (state.powerOutTimer > 5 && Math.random() < 0.01) {
+    triggerJumpscare('freddy');
+  }
+}
+
+function winNight() {
+  if (!state.gameActive) return;
+  state.gameActive = false;
+  state.cameraOpen = false;
+
+  playSound('win');
+
+  // Hide other overlays
+  document.getElementById('camera-view').style.display = 'none';
+  document.getElementById('power-out-overlay').classList.remove('active');
+
+  document.getElementById('win-message').textContent =
+    `You survived Night ${state.night}!`;
+  document.getElementById('win-stats').textContent =
+    `Power remaining: ${Math.floor(state.power)}%`;
+
+  if (state.night >= 6) {
+    document.getElementById('next-night-btn').style.display = 'none';
+    document.getElementById('win-message').textContent =
+      'You survived all 6 nights! You are a true champion!';
+  } else {
+    document.getElementById('next-night-btn').style.display = '';
+  }
+
+  document.getElementById('win-screen').classList.add('active');
+}
+
+// === UPDATE LOOP ===
+let lastTime = 0;
+
+function gameLoop(timestamp) {
+  if (!state.gameActive) { requestAnimationFrame(gameLoop); return; }
+
+  const dt = lastTime ? (timestamp - lastTime) / 1000 : 0;
+  lastTime = timestamp;
+
+  // Advance time
+  state.timeAccum += dt;
+  if (state.timeAccum >= HOUR_DURATION) {
+    state.timeAccum -= HOUR_DURATION;
+    state.hour++;
+    if (state.hour >= 6) {
+      winNight();
+      requestAnimationFrame(gameLoop);
+      return;
+    }
+    updateHUD();
+    const notifStr = state.hour < 0 ? `${12 + state.hour} PM` : state.hour === 0 ? '12 AM' : `${state.hour} AM`;
+    showNotification(notifStr);
+  }
+
+  // Power drain
+  if (!state.powerOut) {
+    state.powerAccum += dt;
+    if (state.powerAccum >= POWER_INTERVAL) {
+      state.powerAccum -= POWER_INTERVAL;
+      const usage = calcPowerUsage();
+      state.power -= usage * (0.12 + state.night * 0.02);
+      if (state.power <= 0) {
+        state.power = 0;
+        triggerPowerOut();
+      }
+      updateHUD();
+    }
+  }
+
+  // Animatronic movement
+  state.moveAccum += dt;
+  if (state.moveAccum >= MOVE_INTERVAL) {
+    state.moveAccum -= MOVE_INTERVAL;
+    for (const id of Object.keys(ANIMATRONICS)) {
+      tryMoveAnimatronic(id);
+    }
+    checkAttacks();
+    updateDoorAnimatronics();
+    if (state.cameraOpen) updateCameraView();
+  }
+
+  // Power out logic
+  updatePowerOut(dt);
+
+  // Doors jammed indicator
+  const jammed = state.doorsDisabledUntil > Date.now();
+  document.getElementById('doors-jammed').classList.toggle('active', jammed);
+
+  requestAnimationFrame(gameLoop);
+}
+
+// === UI UPDATES ===
+function updateHUD() {
+  const hourStr = state.hour < 0 ? `${12 + state.hour} PM` : state.hour === 0 ? '12 AM' : `${state.hour} AM`;
+  document.getElementById('time-display').textContent = hourStr;
+  document.getElementById('night-display').textContent = `Night ${state.night}`;
+  document.getElementById('power-value').textContent = `${Math.floor(state.power)}%`;
+
+  const usage = calcPowerUsage();
+  document.getElementById('usage-bars').textContent = '|'.repeat(usage);
+
+  // Color power based on level
+  const pv = document.getElementById('power-value');
+  if (state.power > 50) pv.style.color = '#00ff00';
+  else if (state.power > 25) pv.style.color = '#ffcc00';
+  else pv.style.color = '#ff0000';
+}
+
+function updateDoorVisuals() {
+  const ld = document.getElementById('left-door');
+  const rd = document.getElementById('right-door');
+  const cd = document.getElementById('center-door');
+  ld.className = 'door ' + (state.leftDoor ? 'closed-left' : 'open-left');
+  rd.className = 'door ' + (state.rightDoor ? 'closed-right' : 'open-right');
+  cd.className = 'door ' + (state.centerDoor ? 'closed-center' : 'open-center');
+
+  document.getElementById('left-door-btn').classList.toggle('active', state.leftDoor);
+  document.getElementById('right-door-btn').classList.toggle('active', state.rightDoor);
+  document.getElementById('center-door-btn').classList.toggle('active', state.centerDoor);
+  document.getElementById('left-light-btn').classList.toggle('active', state.leftLight);
+  document.getElementById('right-light-btn').classList.toggle('active', state.rightLight);
+  document.getElementById('center-light-btn').classList.toggle('active', state.centerLight);
+
+  document.getElementById('left-light').classList.toggle('on', state.leftLight);
+  document.getElementById('right-light').classList.toggle('on', state.rightLight);
+  document.getElementById('center-light').classList.toggle('on', state.centerLight);
+}
+
+function updateDoorAnimatronics() {
+  const leftEl = document.getElementById('left-animatronic');
+  const rightEl = document.getElementById('right-animatronic');
+  const centerEl = document.getElementById('center-animatronic');
+
+  let leftAnims = [], rightAnims = [], centerAnims = [];
+
+  for (const [id, as] of Object.entries(state.animatronics)) {
+    if (as.atDoor) {
+      const side = ANIMATRONICS[id].attackSide;
+      if (side === 'left') leftAnims.push(ANIMATRONICS[id]);
+      if (side === 'right') rightAnims.push(ANIMATRONICS[id]);
+      if (side === 'center') centerAnims.push(ANIMATRONICS[id]);
+    }
+  }
+
+  // Show animatronics when light is on
+  if (leftAnims.length > 0 && state.leftLight) {
+    leftEl.innerHTML = leftAnims.map(a => `<span class="door-anim-emoji">${a.emoji}</span><span class="door-anim-name">${a.name}</span>`).join('');
+    leftEl.classList.add('visible');
+  } else {
+    leftEl.classList.remove('visible');
+  }
+
+  if (rightAnims.length > 0 && state.rightLight) {
+    rightEl.innerHTML = rightAnims.map(a => `<span class="door-anim-emoji">${a.emoji}</span><span class="door-anim-name">${a.name}</span>`).join('');
+    rightEl.classList.add('visible');
+  } else {
+    rightEl.classList.remove('visible');
+  }
+
+  if (centerAnims.length > 0 && state.centerLight) {
+    centerEl.innerHTML = centerAnims.map(a => `<span class="door-anim-emoji">${a.emoji}</span><span class="door-anim-name">${a.name}</span>`).join('');
+    centerEl.classList.add('visible');
+  } else {
+    centerEl.classList.remove('visible');
+  }
+}
+
+function updateCameraView() {
+  const cam = state.currentCamera;
+  const room = ROOMS[cam];
+
+  document.getElementById('camera-label').textContent = `CAM ${cam} - ${room.name}`;
+  document.getElementById('camera-room-name').textContent = room.name;
+
+  // Apply room background
+  const roomEl = document.getElementById('camera-room');
+  roomEl.className = 'camera-room room-' + cam.replace(' ', '');
+
+  // Find animatronics in this room
+  let displayHTML = '';
+  const foxyState = state.animatronics.foxy;
+
+  if (cam === '1C') {
+    // Special: Dry Bones stages
+    if (foxyState.room === '1C') {
+      displayHTML = '<div class="cam-char"><span class="cam-char-emoji">💀</span><span class="cam-char-name">Dry Bones / Foxy (hiding)</span></div>';
+    } else if (foxyState.room === '1C-peek') {
+      displayHTML = '<div class="cam-char"><span class="cam-char-emoji">💀</span><span class="cam-char-name">Dry Bones / Foxy (peeking!)</span></div>';
+    } else if (foxyState.room === '1C-ready') {
+      displayHTML = '<div class="cam-char"><span class="cam-char-emoji">💀</span><span class="cam-char-name" style="color:#ff4444;border-color:#ff4444;">Dry Bones / Foxy (READY!)</span></div>';
+    } else {
+      displayHTML = '<span style="font-size:16px;color:#555;">(empty curtain)</span>';
+    }
+  } else {
+    for (const [id, as] of Object.entries(state.animatronics)) {
+      if (as.room === cam || (as.room.startsWith(cam) && !as.atDoor)) {
+        displayHTML += `<div class="cam-char"><span class="cam-char-emoji">${ANIMATRONICS[id].emoji}</span><span class="cam-char-name">${ANIMATRONICS[id].name}</span></div>`;
+      }
+    }
+  }
+
+  document.getElementById('camera-animatronic-display').innerHTML = displayHTML || '<span style="font-size:16px;color:#555;">(empty)</span>';
+
+  // Update map buttons
+  document.querySelectorAll('.map-btn').forEach(btn => {
+    const camId = btn.dataset.cam;
+    btn.classList.toggle('active', camId === state.currentCamera);
+
+    btn.classList.remove('has-animatronic');
+  });
+}
+
+function showNotification(text) {
+  const el = document.createElement('div');
+  el.className = 'notification';
+  el.textContent = text;
+  document.getElementById('game').appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+
+// === PLAYER ACTIONS ===
+function toggleDoor(side) {
+  if (!state.gameActive || state.powerOut) return;
+  if (state.doorsDisabledUntil > Date.now()) {
+    playSound('blip');
+    return;
+  }
+  playSound('door');
+
+  if (side === 'left') state.leftDoor = !state.leftDoor;
+  else if (side === 'right') state.rightDoor = !state.rightDoor;
+  else if (side === 'center') state.centerDoor = !state.centerDoor;
+
+  updateDoorVisuals();
+  updateHUD();
+}
+
+function toggleLight(side) {
+  if (!state.gameActive || state.powerOut) return;
+  playSound('blip');
+
+  if (side === 'left') state.leftLight = !state.leftLight;
+  else if (side === 'right') state.rightLight = !state.rightLight;
+  else if (side === 'center') state.centerLight = !state.centerLight;
+
+  // Thwomp: if you shine a light and Thwomp is at that door, doors get disabled for 4 seconds and Thwomp goes back to cave
+  const thwompState = state.animatronics.thwomp;
+  if (thwompState && thwompState.atDoor) {
+    const thwompSide = ANIMATRONICS.thwomp.attackSide;
+    const lightOn = side === 'left' ? state.leftLight : side === 'right' ? state.rightLight : state.centerLight;
+    if (lightOn && side === thwompSide) {
+      state.doorsDisabledUntil = Date.now() + 4000;
+      // Force all doors open
+      state.leftDoor = false;
+      state.rightDoor = false;
+      state.centerDoor = false;
+      // Send Thwomp back to Crushing Cave
+      thwompState.room = '7A';
+      thwompState.pathIndex = 0;
+      thwompState.atDoor = false;
+      thwompState.attackTimer = 0;
+      playSound('powerdown');
+    }
+  }
+
+  updateDoorVisuals();
+  updateDoorAnimatronics();
+  updateHUD();
+}
+
+function toggleCamera() {
+  if (!state.gameActive || state.powerOut) return;
+  state.cameraOpen = !state.cameraOpen;
+  playSound('camera');
+
+  document.getElementById('camera-view').style.display = state.cameraOpen ? 'block' : 'none';
+
+  if (state.cameraOpen) {
+    document.getElementById('camera-view').classList.add('flicker');
+    setTimeout(() => document.getElementById('camera-view').classList.remove('flicker'), 150);
+    updateCameraView();
+  }
+
+  updateHUD();
+}
+
+function switchCamera(camId) {
+  if (!state.gameActive) return;
+  state.currentCamera = camId;
+  playSound('blip');
+  document.getElementById('camera-view').classList.add('flicker');
+  setTimeout(() => document.getElementById('camera-view').classList.remove('flicker'), 150);
+  updateCameraView();
+}
+
+// === BUILD CAMERA MAP ===
+function buildCameraMap() {
+  const svg = document.getElementById('map-svg');
+  svg.innerHTML = '';
+
+  // Room positions (x, y center of each room box)
+  const W = 78, H = 32; // room box size
+  const rooms = {
+    '1A': { x: 138, y: 20,  label: '1A Throne Room' },
+    '1B': { x: 138, y: 68,  label: '1B Great Hall' },
+    '1C': { x: 220, y: 68,  label: '1C Dungeon' },
+    '7A': { x: 300, y: 116, label: '7A Crush. Cave' },
+    '5A': { x: 56,  y: 116, label: '5A Fire Bar Hall' },
+    '4A': { x: 138, y: 116, label: '4A Lava Pit' },
+    '4B': { x: 220, y: 116, label: '4B Armory' },
+    '2A': { x: 56,  y: 168, label: '2A W. Tower' },
+    '2B': { x: 220, y: 168, label: '2B E. Tower' },
+    '5B': { x: 220, y: 220, label: '5B Dark Star' },
+    '6A': { x: 138, y: 268, label: '6A Sec. Tunnel' },
+    '3A': { x: 56,  y: 316, label: '3A W. Bridge' },
+    '3B': { x: 220, y: 316, label: '3B E. Bridge' },
+  };
+
+  // Connections: [from, to] — lines showing paths
+  const connections = [
+    ['1A', '1B'],
+    ['1B', '1C'],
+    ['1B', '5A'],
+    ['1B', '4A'],
+    ['4A', '4B'],
+    ['5A', '2A'],
+    ['4A', '2B'],
+    ['4B', '2B'],
+    ['4B', '6A'],
+    ['2A', '3A'],
+    ['2B', '5B'],
+    ['5B', '3B'],
+    ['7A', '4B'],
+    ['1C', '5A'],
+  ];
+
+  // Office position
+  const officeX = 138, officeY = 380;
+
+  // Draw connections first
+  for (const [from, to] of connections) {
+    const a = rooms[from], b = rooms[to];
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    if (a.y === b.y) {
+      // Horizontal connection
+      line.setAttribute('x1', a.x + (a.x < b.x ? W/2 : -W/2)); line.setAttribute('y1', a.y);
+      line.setAttribute('x2', b.x + (b.x < a.x ? W/2 : -W/2)); line.setAttribute('y2', b.y);
+    } else {
+      line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + H/2);
+      line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - H/2);
+    }
+    line.setAttribute('class', 'map-connection');
+    svg.appendChild(line);
+  }
+
+  // Draw connections from corners to office (with arrows)
+  for (const [camId, side] of [['3A', 'left'], ['3B', 'right'], ['6A', 'center']]) {
+    const r = rooms[camId];
+    // Line from room to office
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', r.x);
+    line.setAttribute('y1', r.y + H/2);
+    const xOff = side === 'left' ? -30 : side === 'right' ? 30 : 0;
+    line.setAttribute('x2', officeX + xOff);
+    line.setAttribute('y2', officeY - 12);
+    line.setAttribute('class', 'map-connection');
+    line.setAttribute('stroke-dasharray', '4,3');
+    svg.appendChild(line);
+
+    // Arrow pointing to office
+    const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    const ax = officeX + xOff;
+    const ay = officeY - 12;
+    const dir = side === 'left' ? 1 : side === 'right' ? -1 : 0;
+    if (side === 'center') {
+      arrow.setAttribute('points',
+        `${ax},${ay} ${ax - 5},${ay - 7} ${ax + 5},${ay - 7}`);
+    } else {
+      arrow.setAttribute('points',
+        `${ax},${ay} ${ax - 4*dir},${ay - 7} ${ax + 4*dir},${ay - 7}`);
+    }
+    arrow.setAttribute('class', 'map-arrow');
+    svg.appendChild(arrow);
+  }
+
+  // Also show Pirate Cove → West Hall → West Corner path for Dry Bones
+  // (already covered by 2A→3A)
+
+  // Draw room boxes
+  for (const [camId, r] of Object.entries(rooms)) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'map-btn');
+    g.dataset.cam = camId;
+    g.onclick = () => switchCamera(camId);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('x', r.x - W/2);
+    rect.setAttribute('y', r.y - H/2);
+    rect.setAttribute('width', W);
+    rect.setAttribute('height', H);
+    rect.setAttribute('rx', 3);
+    g.appendChild(rect);
+
+    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    text.setAttribute('x', r.x);
+    text.setAttribute('y', r.y + 4);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('font-size', '9');
+    text.textContent = r.label;
+    g.appendChild(text);
+
+    svg.appendChild(g);
+  }
+
+  // Draw office box
+  const offG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const offRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  offRect.setAttribute('x', officeX - 35);
+  offRect.setAttribute('y', officeY - 12);
+  offRect.setAttribute('width', 70);
+  offRect.setAttribute('height', 24);
+  offRect.setAttribute('rx', 3);
+  offRect.setAttribute('fill', 'none');
+  offRect.setAttribute('stroke', '#555');
+  offRect.setAttribute('stroke-dasharray', '3,2');
+  offG.appendChild(offRect);
+
+  const offText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  offText.setAttribute('x', officeX);
+  offText.setAttribute('y', officeY + 3);
+  offText.setAttribute('text-anchor', 'middle');
+  offText.setAttribute('font-size', '9');
+  offText.setAttribute('fill', '#666');
+  offText.setAttribute('font-family', 'Courier New, monospace');
+  offText.textContent = 'OFFICE (YOU)';
+  offG.appendChild(offText);
+  svg.appendChild(offG);
+}
+
+// === START / RESTART ===
+function startGame(night = 1) {
+  ensureAudio();
+  initState(night);
+
+  // Hide screens
+  document.getElementById('title-screen').style.display = 'none';
+  document.getElementById('game-over').classList.remove('active');
+  document.getElementById('win-screen').classList.remove('active');
+  document.getElementById('jumpscare').classList.remove('active');
+  document.getElementById('power-out-overlay').classList.remove('active');
+  document.getElementById('camera-view').style.display = 'none';
+
+  buildCameraMap();
+  updateDoorVisuals();
+  updateHUD();
+
+  state.gameActive = true;
+  lastTime = 0;
+
+  playSound('ambience');
+  showNotification(`Night ${state.night} - 11 PM`);
+}
+
+function nextNight() {
+  if (!document.getElementById('win-screen').classList.contains('active')) return;
+  const next = (state.night || 1) + 1;
+  startGame(next);
+}
+
+function retryNight() {
+  startGame(state.night || 1);
+}
+
+function restartFromNight1() {
+  if (!document.getElementById('win-screen').classList.contains('active')) return;
+  startGame(1);
+}
+
+// === KEYBOARD SHORTCUTS ===
+// Spatial neighbors for arrow key navigation: { up, down, left, right }
+const CAM_NEIGHBORS = {
+  '1A': { down: '1B', right: '1C' },
+  '1B': { up: '1A', right: '1C', down: '4A', left: '5A' },
+  '1C': { left: '1B', down: '4B', right: '7A' },
+  '5A': { up: '1B', right: '4A', down: '2A', left: '1C' },
+  '4A': { up: '1B', right: '4B', down: '2B', left: '5A' },
+  '4B': { up: '1C', left: '4A', down: '2B', right: '7A' },
+  '2A': { up: '5A', right: '4A', down: '3A' },
+  '2B': { up: '4B', left: '4A', down: '5B' },
+  '5B': { up: '2B', left: '6A', down: '3B' },
+  '6A': { up: '4B', left: '3A', right: '5B', down: '3B' },
+  '3A': { up: '2A', right: '6A' },
+  '3B': { up: '5B', left: '6A' },
+  '7A': { left: '4B', down: '2B', up: '1C' },
+};
+
+document.addEventListener('keydown', (e) => {
+  if (!state.gameActive) return;
+
+  switch(e.key.toLowerCase()) {
+    case 'q': toggleDoor('left'); break;
+    case 'e': toggleDoor('right'); break;
+    case 'a': toggleLight('left'); break;
+    case 'd': toggleLight('right'); break;
+    case 'w': toggleDoor('center'); break;
+    case 's': toggleLight('center'); break;
+    case ' ':
+    case 'c': e.preventDefault(); toggleCamera(); break;
+    case '1': if (state.cameraOpen) switchCamera('1A'); break;
+    case '2': if (state.cameraOpen) switchCamera('1B'); break;
+    case '3': if (state.cameraOpen) switchCamera('1C'); break;
+    case '4': if (state.cameraOpen) switchCamera('2A'); break;
+    case '5': if (state.cameraOpen) switchCamera('2B'); break;
+    case '6': if (state.cameraOpen) switchCamera('3A'); break;
+    case '7': if (state.cameraOpen) switchCamera('3B'); break;
+    case '8': if (state.cameraOpen) switchCamera('4A'); break;
+    case '9': if (state.cameraOpen) switchCamera('4B'); break;
+    case '0': if (state.cameraOpen) switchCamera('5A'); break;
+    case '-': if (state.cameraOpen) switchCamera('5B'); break;
+  }
+
+  // Arrow key camera navigation
+  if (state.cameraOpen) {
+    const neighbors = CAM_NEIGHBORS[state.currentCamera];
+    let next = null;
+    switch(e.key) {
+      case 'ArrowUp':    next = neighbors.up; break;
+      case 'ArrowDown':  next = neighbors.down; break;
+      case 'ArrowLeft':  next = neighbors.left; break;
+      case 'ArrowRight': next = neighbors.right; break;
+    }
+    if (next) {
+      e.preventDefault();
+      switchCamera(next);
+    }
+  }
+});
+
+// Start button
+document.getElementById('start-btn').onclick = () => startGame(1);
+
+// Begin animation loop
+requestAnimationFrame(gameLoop);
+</script>
+
+</body>
+</html>
